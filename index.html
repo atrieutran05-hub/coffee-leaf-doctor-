@@ -60,6 +60,7 @@ if(r.see_expert)s+='<p class="y"><b>Nên nhờ cán bộ khuyến nông hoặc k
 o.innerHTML=s+'</div>'}
 
 var KB=[
+{a:['other','khac','khong phai','not_leaf'],o:1,n:'Không phải lá cà phê hoặc ảnh không rõ',c:'',s:[],t:[],p:[]},
 {a:['rust','gỉ sắt','gi sat'],n:'Bệnh gỉ sắt (Hemileia vastatrix)',c:'Nấm phát triển mạnh khi ẩm độ cao, mưa nhiều, vườn rậm rạp và cây thiếu dinh dưỡng.',
 s:['Đốm vàng nhạt trên mặt trên lá','Mặt dưới lá có lớp bột màu vàng cam','Lá bệnh nặng sẽ vàng và rụng sớm'],
 t:['Thu gom và tiêu hủy lá bệnh, lá rụng','Tỉa cành, tạo tán, làm cỏ để vườn thông thoáng','Bón phân cân đối, không bón thừa đạm, bổ sung kali','Khi bệnh lan rộng: phun thuốc nhóm gốc đồng hoặc nhóm triazole theo hướng dẫn của cán bộ bảo vệ thực vật. Đọc kỹ nhãn và tuân thủ thời gian cách ly'],
@@ -88,12 +89,18 @@ function loadModel(ok,er){if(M)return ok();
 var go=function(){tf.loadLayersModel('model/model.json').then(function(m){M=m;return fetch('model/labels.json').then(function(r){return r.ok?r.json():fetch('model/metadata.json').then(function(q){return q.json()})})}).then(function(l){L=l.labels||l;ok()}).catch(function(e){console.error(e);er('Không tải được mô hình AI. Hãy kiểm tra mạng rồi thử lại. ['+(e&&e.message?e.message:e)+']')})};
 if(window.tf)return go();
 var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js';s.onload=go;s.onerror=function(){er('Không tải được thư viện AI. Hãy kiểm tra mạng rồi thử lại.')};document.head.appendChild(s)}
-function predict(c){var sz=M.inputs[0].shape[1],p=tf.tidy(function(){return M.predict(tf.browser.fromPixels(c).resizeBilinear([sz,sz]).toFloat().div(127.5).sub(1).expandDims(0))});
+function predict(c){var sz=M.inputs[0].shape[1],f=document.createElement('canvas');f.width=c.width;f.height=c.height;
+var x=f.getContext('2d');x.translate(c.width,0);x.scale(-1,1);x.drawImage(c,0,0);
+var p=tf.tidy(function(){var t=function(s){return tf.browser.fromPixels(s).resizeBilinear([sz,sz]).toFloat().div(127.5).sub(1).expandDims(0)};
+return M.predict(tf.concat([t(c),t(f)],0)).mean(0)});
 return p.data().then(function(d){p.dispose();return Array.prototype.slice.call(d)})}
 function build(p){var o=[],i;for(i=0;i<p.length;i++)o.push(i);o.sort(function(a,b){return p[b]-p[a]});
-var k=o[0],c=Math.round(p[k]*100),e=find(L[k]),alt=o.length>1&&p[o[1]]>.15?'Khả năng khác: '+find(L[o[1]]).n+' ('+Math.round(p[o[1]]*100)+'%).':'';
-if(c<60)return{valid:false,note:'AI chưa đủ chắc chắn (giống nhất: '+e.n+', '+c+'%). Hãy chụp lại một lá rõ nét, đủ sáng, nền đơn giản. Nếu lá có dấu hiệu lạ, hãy nhờ cán bộ khuyến nông xem trực tiếp.'};
-return{valid:true,healthy:!!e.h,disease:e.n,confidence:c,cause:e.c,symptoms:e.s,treatment:e.t,prevention:e.p,see_expert:!e.h,note:alt}}
+var k=o[0],c=Math.round(p[k]*100),e=find(L[k]),gap=p[k]-(p[o[1]]||0),tops=[],alt=[];
+for(i=0;i<Math.min(3,o.length);i++)tops.push(find(L[o[i]]).n+' '+Math.round(p[o[i]]*100)+'%');
+for(i=1;i<Math.min(3,o.length);i++)if(p[o[i]]>.1)alt.push(find(L[o[i]]).n+' '+Math.round(p[o[i]]*100)+'%');
+if(e.o)return{valid:false,note:'AI nhận thấy đây có thể không phải lá cà phê hoặc ảnh chưa đủ rõ ('+c+'%). Hãy chụp lại một lá cà phê rõ nét, đủ sáng, nền đơn giản, lá chiếm phần lớn khung hình.'};
+if(c<70||gap<.2)return{valid:false,note:'AI chưa đủ chắc chắn. Các khả năng: '+tops.join('; ')+'. Hãy chụp lại rõ hơn (có thể chụp mặt dưới lá), hoặc nhờ cán bộ khuyến nông xem trực tiếp.'};
+return{valid:true,healthy:!!e.h,disease:e.n,confidence:c,cause:e.c,symptoms:e.s,treatment:e.t,prevention:e.p,see_expert:!e.h,note:alt.length?'Khả năng khác: '+alt.join('; ')+'.':''}}
 function run(){if(busy||!cv)return;busy=true;$('go').disabled=true;$('out').innerHTML='<div class="c">⏳ Đang tải mô hình AI… (lần đầu có thể mất vài chục giây)</div>';
 loadModel(function(){$('out').innerHTML='<div class="c">⏳ Đang phân tích…</div>';
 setTimeout(function(){predict(cv).then(function(p){var d=build(p);show(d);save(d);busy=false;$('go').disabled=false}).catch(function(e){console.error(e);fail('Lỗi khi phân tích, hãy thử lại. ['+(e&&e.message?e.message:e)+']')})},50)},fail)}
