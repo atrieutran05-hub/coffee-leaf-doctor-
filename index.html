@@ -8,14 +8,14 @@ body{margin:0;background:#f6f3ec;color:#222;font:16px/1.5 sans-serif}
 .w{max-width:520px;margin:0 auto;padding:14px}
 h1{font-size:22px;margin:6px 0 2px}h2{font-size:19px;margin:6px 0 2px}h3{font-size:16px;margin:14px 0 4px}
 .c{background:#fff;border:1px solid #ddd;border-radius:12px;padding:12px;margin:10px 0}
-.b{display:block;width:100%;box-sizing:border-box;padding:14px;margin-top:8px;border:2px solid #3f7d3a;border-radius:10px;background:#fff;color:#2f6a2b;font-size:17px;font-weight:bold;text-align:center}
-.p{background:#3f7d3a;color:#fff}.b[disabled]{opacity:.5}
+.b{display:block;width:100%;box-sizing:border-box;padding:14px;margin-top:8px;border:2px solid #3f7d3a;border-radius:10px;background:#fff;color:#2f6a2b;font-family:inherit;font-size:17px;font-weight:bold;text-align:center;cursor:pointer}
+.p{background:#3f7d3a;color:#fff}.b[disabled]{opacity:.5;cursor:not-allowed}
 .f{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-select,input[type=password]{width:100%;box-sizing:border-box;padding:10px;font-size:16px;margin-top:4px}
-#pv{display:none;max-width:100%;max-height:240px;margin:8px auto 0}
+select,input[type=password]{width:100%;box-sizing:border-box;padding:10px;font-family:inherit;font-size:16px;margin-top:4px}
+#pv{display:none;max-width:100%;max-height:240px;margin:8px auto 0;border-radius:8px}
 .m{color:#666;font-size:14px}.g{color:#2e7d32}.y{color:#b26a00}.r{color:#b3261e}
 .bar{height:8px;background:#ddd;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:#3f7d3a}
-ul{margin:0;padding-left:20px}details{border-top:1px solid #eee;padding:6px 0}summary{font-weight:bold}
+ul{margin:0;padding-left:20px}details{border-top:1px solid #eee;padding:6px 0}summary{font-weight:bold;cursor:pointer}
 </style></head><body><div class="w">
 <h1>🌿 Bác sĩ lá cà phê</h1>
 <div class="m">Chụp một lá cà phê để biết bệnh và cách xử lý. AI chạy ngay trên điện thoại, ảnh không gửi đi đâu.</div>
@@ -34,30 +34,47 @@ ul{margin:0;padding-left:20px}details{border-top:1px solid #eee;padding:6px 0}su
 </div>
 <script>
 var $=function(i){return document.getElementById(i)},cv=null,thumb='',busy=false,M=null,L=null;
-function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
-function esc(s){var d=document.createElement('div');d.appendChild(document.createTextNode(s==null?'':s));return d.innerHTML}
-function shrink(src,w,h,max){var r=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*r);c.height=Math.round(h*r);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
-function onFile(e){var f=e.target.files&&e.target.files[0];if(!f)return;$('out').innerHTML='';
-var u=URL.createObjectURL(f),im=new Image();
-im.onload=function(){cv=shrink(im,im.width,im.height,320);URL.revokeObjectURL(u);im=null;
-thumb=shrink(cv,cv.width,cv.height,110).toDataURL('image/jpeg',.5);
-$('pv').src=cv.toDataURL('image/jpeg',.7);$('pv').style.display='block';$('go').disabled=false};
-im.onerror=function(){URL.revokeObjectURL(u);$('out').innerHTML='<div class="c r">Không đọc được ảnh, hãy thử ảnh khác.</div>'};
-im.src=u;e.target.value=''}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);return true}catch(e){return null}}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function shrink(src,w,h,max){var r=Math.min(1,max/Math.max(1,w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*r));c.height=Math.max(1,Math.round(h*r));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
+function onFile(e){
+  var f=e.target.files&&e.target.files[0];
+  if(!f)return;
+  if(busy){e.target.value='';return}
+  $('out').innerHTML='';
+  var u=URL.createObjectURL(f),im=new Image();
+  im.onload=function(){
+    cv=shrink(im,im.width,im.height,320);
+    URL.revokeObjectURL(u);im=null;
+    thumb=shrink(cv,cv.width,cv.height,110).toDataURL('image/jpeg',.5);
+    $('pv').src=cv.toDataURL('image/jpeg',.7);
+    $('pv').style.display='block';$('go').disabled=false;
+  };
+  im.onerror=function(){
+    URL.revokeObjectURL(u);
+    cv=null;thumb='';
+    $('pv').style.display='none';$('go').disabled=true;
+    $('out').innerHTML='<div class="c r">Không đọc được ảnh, hãy thử ảnh khác.</div>';
+  };
+  im.src=u;
+  e.target.value='';
+}
 $('cam').onchange=onFile;$('gal').onchange=onFile;
 function list(a){if(!a||!a.length)return'';var s='<ul>';for(var i=0;i<a.length;i++)s+='<li>'+esc(a[i])+'</li>';return s+'</ul>'}
 function sec(t,a){return a&&a.length?'<h3>'+t+'</h3>'+list(a):''}
-function show(r){var o=$('out');
-if(!r.valid){o.innerHTML='<div class="c"><h2>⚠️ Chưa nhận diện được</h2>'+esc(r.note||'Hãy chụp lại một lá cà phê rõ nét, đủ sáng.')+'</div>';return}
-var k=r.healthy?'g':(r.severity=='nặng'?'r':'y'),cf=Math.max(0,Math.min(100,+r.confidence||0));
-var s='<div class="c"><b class="'+k+'">'+(r.healthy?'✅ Không phát hiện bệnh':'⚠️ Phát hiện vấn đề')+'</b><h2>'+esc(r.disease)+'</h2>';
-if(!r.healthy&&r.severity)s+='<div class="m">Mức độ: <b class="'+k+'">'+esc(r.severity)+'</b></div>';
-s+='<div class="m">Độ tin cậy: '+cf+'%</div><div class="bar"><i style="width:'+cf+'%"></i></div>';
-if(r.cause)s+='<h3>Nguyên nhân</h3>'+esc(r.cause);
-s+=sec('Dấu hiệu nhận thấy',r.symptoms)+sec('💊 Cách xử lý',r.treatment)+sec('🛡️ Phòng ngừa',r.prevention);
-if(r.note)s+='<h3>Lưu ý</h3>'+esc(r.note);
-if(r.see_expert)s+='<p class="y"><b>Nên nhờ cán bộ khuyến nông hoặc kỹ sư kiểm tra trực tiếp ngoài vườn.</b></p>';
-o.innerHTML=s+'</div>'}
+function show(r){
+  var o=$('out');
+  if(!r.valid){o.innerHTML='<div class="c"><h2>⚠️ Chưa nhận diện được</h2>'+esc(r.note||'Hãy chụp lại một lá cà phê rõ nét, đủ sáng.')+'</div>';return}
+  var k=r.healthy?'g':(r.severity=='nặng'?'r':'y'),cf=Math.max(0,Math.min(100,+r.confidence||0));
+  var s='<div class="c"><b class="'+k+'">'+(r.healthy?'✅ Không phát hiện bệnh':'⚠️ Phát hiện vấn đề')+'</b><h2>'+esc(r.disease)+'</h2>';
+  if(!r.healthy&&r.severity)s+='<div class="m">Mức độ: <b class="'+k+'">'+esc(r.severity)+'</b></div>';
+  s+='<div class="m">Độ tin cậy: '+cf+'%</div><div class="bar"><i style="width:'+cf+'%"></i></div>';
+  if(r.cause)s+='<h3>Nguyên nhân</h3>'+esc(r.cause);
+  s+=sec('Dấu hiệu nhận thấy',r.symptoms)+sec('💊 Cách xử lý',r.treatment)+sec('🛡️ Phòng ngừa',r.prevention);
+  if(r.note)s+='<h3>Lưu ý</h3>'+esc(r.note);
+  if(r.see_expert)s+='<p class="y"><b>Nên nhờ cán bộ khuyến nông hoặc kỹ sư kiểm tra trực tiếp ngoài vườn.</b></p>';
+  o.innerHTML=s+'</div>';
+}
 
 var KB=[
 {a:['other','khac','khong phai','not_leaf'],o:1,n:'Không phải lá cà phê hoặc ảnh không rõ',c:'',s:[],t:[],p:[]},
@@ -67,54 +84,4 @@ t:['Thu gom và tiêu hủy lá bệnh, lá rụng','Tỉa cành, tạo tán, l�
 p:['Chọn giống kháng gỉ sắt khi trồng mới','Che bóng vừa phải, trồng mật độ hợp lý','Phun phòng đầu mùa mưa nếu vườn thường bị bệnh nặng']},
 {a:['cercospora','mắt cua','mat cua'],n:'Bệnh đốm mắt cua (Cercospora coffeicola)',c:'Nấm gây hại, thường nặng khi cây bị stress: thiếu nước, thiếu dinh dưỡng, đất nghèo hoặc nắng gắt.',
 s:['Đốm tròn màu nâu, tâm xám trắng, viền vàng như mắt cua','Có thể xuất hiện cả trên lá và quả','Lá bệnh vàng và rụng sớm'],
-t:['Bón phân cân đối (đạm, lân, kali), bổ sung phân hữu cơ','Tưới đủ nước vào mùa khô, che bóng hợp lý','Thu gom lá bệnh','Bệnh nặng: phun thuốc phù hợp theo khuyến cáo của cán bộ bảo vệ thực vật'],
-p:['Giữ cây khỏe, tránh để cây thiếu nước hoặc thiếu dinh dưỡng','Dùng cây giống sạch bệnh khi trồng mới']},
-{a:['phoma'],n:'Bệnh đốm lá Phoma',c:'Nấm Phoma, thường nặng khi trời mát, ẩm, có gió lạnh hoặc sương mù, hay gặp ở vùng cao.',
-s:['Vết đen hoặc nâu bắt đầu từ mép hoặc chóp lá non','Vết lan rộng làm lá khô, có thể chết chồi non'],
-t:['Cắt bỏ phần bị bệnh, thu gom và tiêu hủy','Trồng cây chắn gió, tránh để vườn đọng ẩm','Bón phân cân đối để cây phục hồi','Bệnh nặng: phun thuốc phù hợp theo khuyến cáo của cán bộ bảo vệ thực vật'],
-p:['Làm đai rừng chắn gió lạnh','Tỉa cành tạo tán thông thoáng']},
-{a:['miner','vẽ bùa','ve bua'],n:'Sâu vẽ bùa (sâu đục lá cà phê)',c:'Ấu trùng của một loài sâu nhỏ đục ăn phần thịt lá, thường nặng vào mùa khô nóng.',
-s:['Vết loang màu nâu hoặc trắng như hình vẽ trên mặt lá','Vết có thể khô, nứt; lá rụng sớm khi nặng'],
-t:['Bảo vệ thiên địch (ong ký sinh, kiến, nhện bắt mồi), hạn chế thuốc phổ rộng','Tưới nước, tránh để cây khô hạn kéo dài','Cắt bỏ và tiêu hủy lá bị hại nặng','Khi mật độ cao: dùng thuốc đặc hiệu theo hướng dẫn của cán bộ bảo vệ thực vật'],
-p:['Theo dõi vườn từ đầu mùa khô','Giữ đa dạng sinh học, trồng cây che bóng hợp lý']},
-{a:['mite','nhện','nhen','spider'],n:'Nhện đỏ',c:'Nhện nhỏ chích hút nhựa lá, phát triển nhanh khi trời nóng, khô.',
-s:['Lá bạc, vàng đồng hoặc có chấm li ti','Mặt dưới lá có nhện nhỏ màu đỏ hoặc tơ mịn','Lá khô và rụng khi bị nặng'],
-t:['Tưới phun nước vào mặt dưới lá để giảm nhện','Tỉa và thu gom lá bị hại nặng','Tránh phun thuốc phổ rộng làm mất thiên địch','Khi nặng: dùng thuốc đặc trị nhện theo hướng dẫn của cán bộ bảo vệ thực vật'],
-p:['Tưới đủ nước vào mùa khô','Kiểm tra mặt dưới lá thường xuyên']},
-{a:['healthy','khoe','khỏe'],h:1,n:'Lá khỏe mạnh',c:'',s:[],t:[],
-p:['Duy trì bón phân cân đối, tưới đủ nước','Tỉa cành tạo tán thông thoáng','Kiểm tra vườn định kỳ để phát hiện bệnh sớm']}];
-function find(l){var s=String(l).toLowerCase(),i,j;for(i=0;i<KB.length;i++)for(j=0;j<KB[i].a.length;j++)if(s.indexOf(KB[i].a[j])>=0)return KB[i];return{n:String(l),s:[],t:[],p:[]}}
-function fail(m){$('out').innerHTML='<div class="c r">'+esc(m)+'</div>';busy=false;$('go').disabled=false}
-function loadModel(ok,er){if(M)return ok();
-var go=function(){tf.loadLayersModel('model/model.json').then(function(m){M=m;return fetch('model/labels.json').then(function(r){return r.ok?r.json():fetch('model/metadata.json').then(function(q){return q.json()})})}).then(function(l){L=l.labels||l;ok()}).catch(function(e){console.error(e);er('Không tải được mô hình AI. Hãy kiểm tra mạng rồi thử lại. ['+(e&&e.message?e.message:e)+']')})};
-if(window.tf)return go();
-var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js';s.onload=go;s.onerror=function(){er('Không tải được thư viện AI. Hãy kiểm tra mạng rồi thử lại.')};document.head.appendChild(s)}
-function predict(c){var sz=M.inputs[0].shape[1],f=document.createElement('canvas');f.width=c.width;f.height=c.height;
-var x=f.getContext('2d');x.translate(c.width,0);x.scale(-1,1);x.drawImage(c,0,0);
-var p=tf.tidy(function(){var t=function(s){return tf.browser.fromPixels(s).resizeBilinear([sz,sz]).toFloat().div(127.5).sub(1).expandDims(0)};
-return M.predict(tf.concat([t(c),t(f)],0)).mean(0)});
-return p.data().then(function(d){p.dispose();return Array.prototype.slice.call(d)})}
-function build(p){var o=[],i;for(i=0;i<p.length;i++)o.push(i);o.sort(function(a,b){return p[b]-p[a]});
-var k=o[0],c=Math.round(p[k]*100),e=find(L[k]),gap=p[k]-(p[o[1]]||0),tops=[],alt=[];
-for(i=0;i<Math.min(3,o.length);i++)tops.push(find(L[o[i]]).n+' '+Math.round(p[o[i]]*100)+'%');
-for(i=1;i<Math.min(3,o.length);i++)if(p[o[i]]>.1)alt.push(find(L[o[i]]).n+' '+Math.round(p[o[i]]*100)+'%');
-if(e.o)return{valid:false,note:'AI nhận thấy đây có thể không phải lá cà phê hoặc ảnh chưa đủ rõ ('+c+'%). Hãy chụp lại một lá cà phê rõ nét, đủ sáng, nền đơn giản, lá chiếm phần lớn khung hình.'};
-if(c<70||gap<.2)return{valid:false,note:'AI chưa đủ chắc chắn. Các khả năng: '+tops.join('; ')+'. Hãy chụp lại rõ hơn (có thể chụp mặt dưới lá), hoặc nhờ cán bộ khuyến nông xem trực tiếp.'};
-return{valid:true,healthy:!!e.h,disease:e.n,confidence:c,cause:e.c,symptoms:e.s,treatment:e.t,prevention:e.p,see_expert:!e.h,note:alt.length?'Khả năng khác: '+alt.join('; ')+'.':''}}
-function run(){if(busy||!cv)return;busy=true;$('go').disabled=true;$('out').innerHTML='<div class="c">⏳ Đang tải mô hình AI… (lần đầu có thể mất vài chục giây)</div>';
-loadModel(function(){$('out').innerHTML='<div class="c">⏳ Đang phân tích…</div>';
-setTimeout(function(){predict(cv).then(function(p){var d=build(p);show(d);save(d);busy=false;$('go').disabled=false}).catch(function(e){console.error(e);fail('Lỗi khi phân tích, hãy thử lại. ['+(e&&e.message?e.message:e)+']')})},50)},fail)}
-$('go').onclick=run;
-function hist(){try{return JSON.parse(ls('ch')||'[]')}catch(e){return[]}}
-function save(d){var h=hist();if(d.valid){h.unshift({t:new Date().toLocaleString('vi-VN'),v:$('v').value,th:thumb,r:d});ls('ch',JSON.stringify(h.slice(0,15)));drawHist()}}
-function drawHist(){var h=hist();if(!h.length){$('hist').innerHTML='';return}
-var s='<div class="c"><h3 style="margin-top:0">🗂️ Lịch sử trên máy này ('+h.length+')</h3>';
-for(var i=0;i<h.length;i++){var r=h[i].r;s+='<details><summary>'+esc(h[i].t)+' · '+esc(r.disease)+'</summary><img src="'+esc(h[i].th)+'" alt=""><div class="m">'+esc(h[i].v)+' · Mức độ: '+esc(r.severity||'-')+' · Tin cậy '+(+r.confidence||0)+'%</div>'+list(r.treatment)+'</details>'}
-$('hist').innerHTML=s+'<button class="b" id="csv">⬇️ Tải CSV</button><button class="b" id="clr">🗑️ Xóa lịch sử</button></div>'}
-$('hist').onclick=function(e){var id=e.target.id,h=hist();
-if(id=='clr'&&confirm('Xóa toàn bộ lịch sử?')){ls('ch','[]');drawHist()}
-if(id=='csv'){var q=function(v){return'"'+String(v==null?'':v).replace(/"/g,'""')+'"'},s='\ufeffThời gian,Giống,Kết quả,Mức độ,Độ tin cậy,Nguyên nhân,Cách xử lý\n';
-for(var i=0;i<h.length;i++){var r=h[i].r;s+=[q(h[i].t),q(h[i].v),q(r.disease),q(r.severity),q(r.confidence),q(r.cause),q((r.treatment||[]).join(' | '))].join(',')+'\n'}
-var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv'}));a.download='lich_su_chan_doan.csv';document.body.appendChild(a);a.click();document.body.removeChild(a)}};
-drawHist();
-</script></body></html>
+t:['Bón phân cân đối (đạm, lân, kali), bổ sung phân hữu cơ','Tưới đủ nước vào mùa khô, che bóng hợp lý','
